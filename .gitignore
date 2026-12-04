@@ -40,3 +40,6 @@ skills/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# sandbox gateway (local reverse proxy, not part of the site)
+Caddyfile

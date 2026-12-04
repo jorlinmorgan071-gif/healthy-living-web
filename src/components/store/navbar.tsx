@@ -11,7 +11,9 @@ import { useUI } from "@/stores/ui";
 import { BrandLogo } from "./brand-logo";
 import { cn } from "@/lib/utils";
 
-const ADMIN_PORTAL_URL = process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001";
+// In production set NEXT_PUBLIC_ADMIN_URL to the console's domain.
+// In the sandbox we route through the gateway (?XTransformPort=3001).
+const ADMIN_PORTAL_URL = process.env.NEXT_PUBLIC_ADMIN_URL || "/?XTransformPort=3001";
 
 const NAV_LINKS = [
   { label: "Home", href: "#home" },
