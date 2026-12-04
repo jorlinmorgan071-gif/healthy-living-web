@@ -1,14 +1,7 @@
 // Healthy Living — seed script (run: bun prisma/seed.ts)
 import { PrismaClient } from '@prisma/client'
-import { scryptSync, randomBytes } from 'crypto'
 
 const prisma = new PrismaClient()
-
-function hashPassword(password: string): string {
-  const salt = randomBytes(16).toString('hex')
-  const hash = scryptSync(password, salt, 64).toString('hex')
-  return `${salt}:${hash}`
-}
 
 const products = [
   {
@@ -316,17 +309,7 @@ async function main() {
   }
   console.log('✔ settings')
 
-  const adminUsername = process.env.ADMIN_USERNAME ?? 'admin'
-  const adminPassword = process.env.ADMIN_PASSWORD ?? 'HealthyLiving#2025'
-  const existing = await prisma.adminUser.findUnique({ where: { username: adminUsername } })
-  if (!existing) {
-    await prisma.adminUser.create({
-      data: { username: adminUsername, passwordHash: hashPassword(adminPassword), role: 'owner' },
-    })
-    console.log(`✔ admin user "${adminUsername}" created (change the password from the dashboard)`)
-  } else {
-    console.log('• admin user already exists')
-  }
+  console.log('• admin console is a separate deployment — no admin users on the storefront')
 
   console.log('Done.')
 }

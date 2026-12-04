@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { contactSchema } from "@/lib/validation";
+import { forwardMessageToAdmin } from "@/lib/catalog";
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,8 +13,16 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    // the admin console is the inbox — forward there first
+    const delivered = await forwardMessageToAdmin(parsed.data);
+    if (delivered) {
+      return NextResponse.json({ ok: true, delivered: true }, { status: 201 });
+    }
+
+    // admin unreachable → keep a local copy so nothing is lost
     await db.contactMessage.create({ data: parsed.data });
-    return NextResponse.json({ ok: true }, { status: 201 });
+    return NextResponse.json({ ok: true, delivered: false }, { status: 201 });
   } catch (e) {
     console.error("contact POST failed", e);
     return NextResponse.json({ error: "Could not send your message. Please try again." }, { status: 500 });

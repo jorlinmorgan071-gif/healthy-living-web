@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Lock, Radio } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
 import { Button } from "@/components/ui/button";
 import { CATEGORY_LABEL, type ProductSpec, type PublicSettings } from "@/types";
 import { buildOrderUrl } from "@/lib/whatsapp";
 
-const ADMIN_PORTAL_URL = process.env.NEXT_PUBLIC_ADMIN_URL || "/admin-portal";
+const ADMIN_PORTAL_URL = process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001";
 
 const SHOP_LINKS = [
   { label: "All Products", href: "#shop" },
@@ -105,12 +105,38 @@ export function Footer({
           </div>
         </div>
 
+        {/* Owner portal — the guide between the two websites */}
+        <div className="mt-10 flex flex-col items-start gap-4 rounded-2xl border border-primary/20 bg-primary/[0.05] p-5 sm:flex-row sm:items-center">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <Radio className="h-5 w-5" aria-hidden />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold">Store owner portal</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              This shop is live-synced from a separate secure admin website — manage products,
+              prices, orders and settings there.
+            </p>
+          </div>
+          <Button
+            asChild
+            size="sm"
+            className="h-9 shrink-0 rounded-xl border-primary/30 bg-primary/15 text-xs font-semibold text-primary hover:bg-primary/25 hover:text-white shadow-none"
+          >
+            <a href={ADMIN_PORTAL_URL} target="_blank" rel="noopener noreferrer">
+              <Lock className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              Open Admin Console
+            </a>
+          </Button>
+        </div>
+
         <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-[0.7rem] text-muted-foreground/70 sm:flex-row">
           <p>© {year} Healthy Living · Healthy Living Awareness, Nairobi, Kenya</p>
           <p className="flex items-center gap-3">
             <span>Prices in Kenyan Shillings (KSh) · Pack artwork from real product photographs</span>
             <a
               href={ADMIN_PORTAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className="rounded-lg px-2 py-0.5 text-[0.65rem] uppercase tracking-[0.14em] text-muted-foreground/50 transition-colors hover:text-primary"
               aria-label="Staff portal (admin console)"
             >

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, ShoppingBag, Trash2, ArrowRight, MessageCircle } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -10,6 +9,7 @@ import { cartSubtotal, useCart } from "@/stores/cart";
 import { useUI } from "@/stores/ui";
 import type { PublicSettings } from "@/types";
 import { formatKSh, buildWhatsAppOrderMessage, buildOrderUrl } from "@/lib/whatsapp";
+import { PImg } from "./p-img";
 
 export function CartDrawer({ settings }: { settings: PublicSettings }) {
   const ui = useUI();
@@ -86,7 +86,7 @@ export function CartDrawer({ settings }: { settings: PublicSettings }) {
                     className="mb-3 flex gap-3.5 rounded-2xl glass p-3"
                   >
                     <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-white/[0.04]">
-                      <Image
+                      <PImg
                         src={line.image}
                         alt={line.name}
                         fill

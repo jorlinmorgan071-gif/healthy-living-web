@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { motion } from "framer-motion";
 import { Heart, ShoppingBag, Trash2, X } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -11,6 +10,7 @@ import { useUI } from "@/stores/ui";
 import type { ProductSpec } from "@/types";
 import { formatKSh } from "@/lib/whatsapp";
 import { useToast } from "@/hooks/use-toast";
+import { PImg } from "./p-img";
 
 export function WishlistDrawer({ products }: { products: ProductSpec[] }) {
   const ui = useUI();
@@ -74,7 +74,7 @@ export function WishlistDrawer({ products }: { products: ProductSpec[] }) {
                     onClick={() => ui.openProduct(product)}
                     aria-label={`View ${product.name}`}
                   >
-                    <Image src={product.image} alt={product.name} fill sizes="90px" className="object-contain" />
+                    <PImg src={product.image} alt={product.name} fill sizes="90px" className="object-contain" />
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex items-start justify-between gap-2">

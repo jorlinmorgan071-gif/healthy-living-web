@@ -1,7 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowDown, Sparkles, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,11 +7,7 @@ import type { ProductSpec, PublicSettings } from "@/types";
 import { use3DCapable } from "@/hooks/use-3d-capable";
 import { useUI } from "@/stores/ui";
 import { formatKSh } from "@/lib/whatsapp";
-
-const HeroScene = dynamic(() => import("@/components/three/hero-scene"), {
-  ssr: false,
-  loading: () => null,
-});
+import { ProductStage } from "./product-stage";
 
 const HEADLINE_LINES = ["YOUR HEALTH.", "YOUR BEAUTY.", "YOUR LIVING."];
 
@@ -127,51 +121,22 @@ export function Hero({ flagship, settings }: { flagship: ProductSpec; settings: 
           </motion.div>
         </motion.div>
 
-        {/* 3D flagship product */}
+        {/* Product centrepiece — the real photograph on a premium card,
+            with the interactive 3D model beside it; swipe to switch */}
         <motion.div
           style={{ y: yScene, opacity }}
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.35, duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-          className="relative order-1 lg:order-2 h-[40svh] min-h-[300px] lg:h-[72svh] lg:min-h-[520px]"
+          className="relative order-1 lg:order-2 h-[46svh] min-h-[340px] lg:h-[70svh] lg:min-h-[520px] px-1"
         >
-          {/* Halo behind product */}
-          <div
-            aria-hidden
-            className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl opacity-60"
-            style={{ background: `radial-gradient(circle, ${flagship.accent}26, transparent 70%)` }}
+          <ProductStage
+            product={flagship}
+            capable={capable}
+            variant="hero"
+            paused={modalOpen}
+            className="h-full"
           />
-          {capable ? (
-            <HeroScene product={flagship} className="absolute inset-0" scale={1.06} paused={modalOpen} />
-          ) : (
-            // Graceful fallback: optimized image-based floating presentation
-            <motion.div
-              className="absolute inset-0 flex items-center justify-center"
-              animate={capable ? {} : { y: [0, -14, 0] }}
-              transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <Image
-                src={flagship.image}
-                alt={`${flagship.name} — Healthy Living`}
-                fill
-                priority
-                sizes="(max-width: 1024px) 80vw, 45vw"
-                className="object-contain drop-shadow-[0_40px_60px_rgba(0,0,0,0.6)]"
-              />
-            </motion.div>
-          )}
-
-          {/* Floating price chip — desktop only (avoids overlap on small screens) */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 1.3, duration: 0.8 }}
-            className="absolute bottom-[18%] right-[5%] lg:right-[8%] hidden lg:block glass-deep rounded-2xl px-4 py-3 max-w-[210px]"
-          >
-            <p className="text-[0.65rem] uppercase tracking-[0.2em] text-muted-foreground">Featured</p>
-            <p className="mt-1 font-display text-lg font-bold text-foreground">{formatKSh(flagship.price)}</p>
-            <p className="text-xs text-muted-foreground truncate">{flagship.name.split("—")[0].trim()}</p>
-          </motion.div>
         </motion.div>
       </div>
 

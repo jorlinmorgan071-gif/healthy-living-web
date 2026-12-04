@@ -7,12 +7,17 @@ import { useTexture } from "@react-three/drei";
 import type { ProductSpec } from "@/types";
 
 /**
- * Parametric 3D product representation rebuilt from the real packaging:
- *  - proportions measured from the supplied photographs (tall slim bottles,
- *    squat jars, slim tubes, pillow sachets)
- *  - flip-top disc caps, dome jar lids and knurled tube caps like the real packs
- *  - labels wrap the full circumference with seam-free textures
- * The label front design always faces the camera.
+ * Parametric 3D product representation rebuilt from the real packaging.
+ *
+ * Geometry rules (fixes the "patchy / missing shape" renders):
+ *  - EVERY solid is a closed watertight shell — lathe profiles always start
+ *    and end ON the axis (r = 0), including caps and lids, so no surface is
+ *    ever an open ring you can see through.
+ *  - No thin decorative torus "seam" wires and no floating hinge blocks —
+ *    they rendered as disconnected arcs and read as broken geometry.
+ *  - The label is a separate shell offset +0.012 from the body wall with
+ *    polygonOffset, which removes z-fighting shimmer patches.
+ *  - Smooth shading everywhere (no flatShading facets).
  */
 
 const BODY_WHITE = "#eef1f4";
@@ -55,12 +60,16 @@ function WrapLabel({
         clearcoat={0.55}
         clearcoatRoughness={0.35}
         envMapIntensity={1.0}
+        polygonOffset
+        polygonOffsetFactor={-2}
+        polygonOffsetUnits={-2}
       />
     </mesh>
   );
 }
 
-/** Smooth revolution body from a profile of (radius, y) points. */
+/** Closed revolution solid from a profile of (radius, y) points.
+ *  The profile MUST start and end at r = 0 so the solid is watertight. */
 function LatheBody({
   points,
   color = BODY_WHITE,
@@ -84,7 +93,7 @@ function LatheBody({
         metalness={0.02}
         clearcoat={1}
         clearcoatRoughness={0.12}
-        envMapIntensity={1.25}
+        envMapIntensity={1.0}
         side={THREE.DoubleSide}
       />
     </mesh>
@@ -96,47 +105,41 @@ function LatheBody({
 /* shampoo) — real proportion ~3.3 : 1 height : width                  */
 /* ------------------------------------------------------------------ */
 
-const BOTTLE_LABEL_R = 0.41;
-const BOTTLE_LABEL_H = 1.78;
-const BOTTLE_LABEL_Y = -0.2; // body spans y -1.15..0.98; label centred lower
+// label band sits clear of the body wall and of the base/shoulder curves
+const BOTTLE_LABEL_R = 0.417;
+const BOTTLE_LABEL_H = 1.62;
+const BOTTLE_LABEL_Y = -0.16;
 
+/** Closed flip-top disc cap: profile starts on the axis UNDER the cap
+ *  (closed underside) and closes on the axis on top. */
 function DiscCap({ capColor }: { capColor: string }) {
-  // squat glossy flip-top disc cap with lid seam + hinge block
   const profile = useMemo<[number, number][]>(
     () => [
-      [0.27, 1.02],
-      [0.33, 1.03],
-      [0.342, 1.07],
+      // closed underside (on axis)
+      [0.0, 1.0],
+      [0.2, 1.0],
+      [0.26, 1.005],
+      // skirt out
+      [0.32, 1.02],
+      [0.345, 1.06],
+      // straight cap wall
       [0.345, 1.42],
-      [0.34, 1.47],
-      [0.32, 1.5],
-      [0.24, 1.525],
-      [0.14, 1.53],
-      [0.0, 1.532],
+      // rounded top edge
+      [0.34, 1.46],
+      [0.32, 1.49],
+      [0.25, 1.51],
+      // closed top (on axis)
+      [0.0, 1.515],
     ],
     []
   );
-  return (
-    <group>
-      <LatheBody points={profile} color={capColor} roughness={0.18} />
-      {/* flip lid seam — visible mould line where the lid hinges open */}
-      <mesh position={[0, 1.35, 0]}>
-        <torusGeometry args={[0.346, 0.009, 12, 80]} />
-        <meshPhysicalMaterial color={capColor} roughness={0.45} envMapIntensity={0.55} />
-      </mesh>
-      {/* hinge block at the back of the lid */}
-      <mesh position={[0, 1.44, -0.33]} castShadow>
-        <boxGeometry args={[0.2, 0.1, 0.07]} />
-        <meshPhysicalMaterial color={capColor} roughness={0.32} envMapIntensity={1} />
-      </mesh>
-    </group>
-  );
+  return <LatheBody points={profile} color={capColor} roughness={0.18} />;
 }
 
 function BottleProduct({ product, texture }: { product: ProductSpec; texture: THREE.Texture }) {
   const body = useMemo<[number, number][]>(
     () => [
-      // base (slight standing ring)
+      // closed base (on axis)
       [0.0, -1.15],
       [0.3, -1.15],
       [0.365, -1.145],
@@ -151,8 +154,9 @@ function BottleProduct({ product, texture }: { product: ProductSpec; texture: TH
       [0.3, 0.88],
       [0.27, 0.92],
       [0.26, 0.96],
-      [0.26, 1.02],
-      [0.0, 1.02],
+      [0.26, 1.0],
+      // closed top (on axis)
+      [0.0, 1.0],
     ],
     []
   );
@@ -166,30 +170,37 @@ function BottleProduct({ product, texture }: { product: ProductSpec; texture: TH
 }
 
 /* ------------------------------------------------------------------ */
-/* lip balm tube — slim, knurled white screw cap                       */
+/* lip balm tube — slim white screw cap                                */
 /* ------------------------------------------------------------------ */
 
-const TUBE_LABEL_R = 0.218;
-const TUBE_LABEL_H = 1.05;
-const TUBE_LABEL_Y = -0.28;
+const TUBE_LABEL_R = 0.222;
+const TUBE_LABEL_H = 1.0;
+const TUBE_LABEL_Y = -0.3;
 
-function KnurledCap({ capColor, accent }: { capColor: string; accent: string }) {
+function ScrewCap({ capColor, accent }: { capColor: string; accent: string }) {
+  const profile = useMemo<[number, number][]>(
+    () => [
+      // closed underside
+      [0.0, 0.55],
+      [0.12, 0.55],
+      [0.17, 0.56],
+      // cap wall
+      [0.225, 0.58],
+      [0.225, 0.95],
+      // rounded top
+      [0.21, 0.99],
+      [0.16, 1.02],
+      [0.0, 1.025],
+    ],
+    []
+  );
   return (
     <group>
-      {/* ribbed cap body — flat shaded segments read as knurling */}
-      <mesh castShadow position={[0, 0.78, 0]}>
-        <cylinderGeometry args={[0.225, 0.225, 0.42, 26]} />
-        <meshPhysicalMaterial color={capColor} roughness={0.24} clearcoat={0.7} envMapIntensity={1.05} flatShading />
-      </mesh>
-      {/* rounded top */}
-      <mesh castShadow position={[0, 0.99, 0]}>
-        <sphereGeometry args={[0.225, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2.6]} />
-        <meshPhysicalMaterial color={capColor} roughness={0.22} clearcoat={0.8} envMapIntensity={1.05} />
-      </mesh>
-      {/* accent ring under the cap */}
-      <mesh position={[0, 0.55, 0]}>
-        <cylinderGeometry args={[0.208, 0.208, 0.07, 48]} />
-        <meshStandardMaterial color={accent} roughness={0.35} metalness={0.1} />
+      <LatheBody points={profile} color={capColor} roughness={0.24} />
+      {/* accent ring — a real solid band, not a wire */}
+      <mesh castShadow position={[0, 0.545, 0]}>
+        <cylinderGeometry args={[0.212, 0.212, 0.06, 48]} />
+        <meshPhysicalMaterial color={accent} roughness={0.35} metalness={0.1} clearcoat={0.6} />
       </mesh>
     </group>
   );
@@ -207,15 +218,15 @@ function TubeProduct({ product, texture }: { product: ProductSpec; texture: THRE
       [0.205, 0.4],
       [0.19, 0.48],
       [0.175, 0.53],
-      [0.17, 0.57],
-      [0.0, 0.57],
+      [0.17, 0.56],
+      [0.0, 0.56],
     ],
     []
   );
   return (
     <group>
       <LatheBody points={body} />
-      <KnurledCap capColor={product.capColor} accent={product.accent} />
+      <ScrewCap capColor={product.capColor} accent={product.accent} />
       <WrapLabel texture={texture} radius={TUBE_LABEL_R} height={TUBE_LABEL_H} y={TUBE_LABEL_Y} />
     </group>
   );
@@ -225,34 +236,30 @@ function TubeProduct({ product, texture }: { product: ProductSpec; texture: THRE
 /* hair food jar — squat wide jar with dome screw lid                  */
 /* ------------------------------------------------------------------ */
 
-const JAR_LABEL_R = 0.515;
-const JAR_LABEL_H = 0.42;
-const JAR_LABEL_Y = -0.18;
+const JAR_LABEL_R = 0.522;
+const JAR_LABEL_H = 0.4;
+const JAR_LABEL_Y = -0.17;
 
 function DomeLid({ capColor }: { capColor: string }) {
-  const dome = useMemo<[number, number][]>(
+  const profile = useMemo<[number, number][]>(
     () => [
-      [0.53, 0.16],
-      [0.545, 0.2],
-      [0.55, 0.28],
-      [0.545, 0.38],
-      [0.52, 0.46],
-      [0.44, 0.53],
-      [0.3, 0.575],
-      [0.0, 0.585],
+      // closed underside (on axis, sits on jar mouth)
+      [0.0, 0.155],
+      [0.34, 0.155],
+      [0.48, 0.16],
+      // skirt
+      [0.53, 0.17],
+      [0.55, 0.21],
+      [0.55, 0.3],
+      // dome
+      [0.52, 0.42],
+      [0.44, 0.5],
+      [0.3, 0.545],
+      [0.0, 0.55],
     ],
     []
   );
-  return (
-    <group>
-      {/* knurled screw band */}
-      <mesh castShadow position={[0, 0.22, 0]}>
-        <cylinderGeometry args={[0.545, 0.53, 0.13, 40]} />
-        <meshPhysicalMaterial color={capColor} roughness={0.26} clearcoat={0.7} envMapIntensity={1.05} flatShading />
-      </mesh>
-      <LatheBody points={dome} color={capColor} roughness={0.2} />
-    </group>
-  );
+  return <LatheBody points={profile} color={capColor} roughness={0.2} />;
 }
 
 function JarProduct({ product, texture }: { product: ProductSpec; texture: THREE.Texture }) {
@@ -284,13 +291,11 @@ function JarProduct({ product, texture }: { product: ProductSpec; texture: THREE
 /* sanitary pads — soft pillow sachet (flow-wrap pack)                 */
 /* ------------------------------------------------------------------ */
 
-const PILLOW_W = 2.1; // matches real pack 1.3:1
+const PILLOW_W = 2.1;
 const PILLOW_H = 1.59;
 const PILLOW_BULGE = 0.24;
 
-/** Pillow face: a plane pushed out with a soft dome profile. The printed film
- *  texture maps 1:1 (no distortion) and the silhouette stays rectangular like
- *  a real flow-wrapped sachet. */
+/** Pillow face: a plane pushed out with a soft dome profile. */
 function PillowFace({
   texture,
   back = false,
@@ -327,36 +332,52 @@ function PillowFace({
   );
 }
 
-/** Crimped seal cord that follows the rounded-rect outline of the sachet. */
-function CrimpRing() {
-  const path = useMemo(() => {
-    const w = PILLOW_W / 2 + 0.012;
-    const h = PILLOW_H / 2 + 0.012;
-    const r = 0.26;
-    const pts: THREE.Vector3[] = [];
-    const seg = (x0: number, y0: number, x1: number, y1: number, n = 5) => {
-      for (let i = 0; i <= n; i++) pts.push(new THREE.Vector3(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, 0));
-    };
-    const arc = (cx: number, cy: number, a0: number, a1: number) => {
-      for (let i = 0; i <= 5; i++) {
-        const a = a0 + ((a1 - a0) * i) / 5;
-        pts.push(new THREE.Vector3(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0));
-      }
-    };
-    seg(-w + r, -h, w - r, -h);
-    arc(w - r, -h + r, -Math.PI / 2, 0);
-    seg(w, -h + r, w, h - r);
-    arc(w - r, h - r, 0, Math.PI / 2);
-    seg(w - r, h, -w + r, h);
-    arc(-w + r, h - r, Math.PI / 2, Math.PI);
-    seg(-w, h - r, -w, -h + r);
-    arc(-w + r, -h + r, Math.PI, Math.PI * 1.5);
-    return new THREE.CatmullRomCurve3(pts, true);
+/** Sachet side wall — an extruded rounded-rect ring with real thickness
+ *  (replaces the thin "wire" crimp ring that read as broken geometry). */
+function SachetWall() {
+  const geo = useMemo(() => {
+    const w = PILLOW_W / 2 - 0.015;
+    const h = PILLOW_H / 2 - 0.015;
+    const r = 0.24;
+    const shape = new THREE.Shape();
+    shape.moveTo(-w + r, -h);
+    shape.lineTo(w - r, -h);
+    shape.quadraticCurveTo(w, -h, w, -h + r);
+    shape.lineTo(w, h - r);
+    shape.quadraticCurveTo(w, h, w - r, h);
+    shape.lineTo(-w + r, h);
+    shape.quadraticCurveTo(-w, h, -w, h - r);
+    shape.lineTo(-w, -h + r);
+    shape.quadraticCurveTo(-w, -h, -w + r, -h);
+    const hole = new THREE.Path();
+    const wi = w - 0.07;
+    const hi = h - 0.07;
+    const ri = Math.max(0.16, r - 0.07);
+    hole.moveTo(-wi + ri, -hi);
+    hole.lineTo(wi - ri, -hi);
+    hole.quadraticCurveTo(wi, -hi, wi, -hi + ri);
+    hole.lineTo(wi, hi - ri);
+    hole.quadraticCurveTo(wi, hi, wi - ri, hi);
+    hole.lineTo(-wi + ri, hi);
+    hole.quadraticCurveTo(-wi, hi, -wi, hi - ri);
+    hole.lineTo(-wi, -hi + ri);
+    hole.quadraticCurveTo(-wi, -hi, -wi + ri, -hi);
+    shape.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(shape, {
+      depth: PILLOW_BULGE * 1.15,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.03,
+      bevelSegments: 3,
+      curveSegments: 10,
+    });
+    g.translate(0, 0, -(PILLOW_BULGE * 1.15) / 2);
+    g.computeVertexNormals();
+    return g;
   }, []);
-  const geo = useMemo(() => new THREE.TubeGeometry(path, 220, 0.085, 10, true), [path]);
   return (
-    <mesh geometry={geo} castShadow scale={[1, 1, 0.85]}>
-      <meshPhysicalMaterial color="#e3e6ea" roughness={0.42} clearcoat={0.35} envMapIntensity={0.9} />
+    <mesh geometry={geo} castShadow>
+      <meshPhysicalMaterial color="#e3e6ea" roughness={0.4} clearcoat={0.35} envMapIntensity={0.9} />
     </mesh>
   );
 }
@@ -366,18 +387,27 @@ function PackProduct({ texture }: { texture: THREE.Texture }) {
     <group>
       <PillowFace texture={texture} />
       <PillowFace texture={texture} back />
-      <CrimpRing />
+      <SachetWall />
     </group>
   );
 }
 
 /** Every shape is offset so its base sits at this local Y — products stand on
- * a shared floor and contact shadows can be placed consistently. */
+ *  a shared floor and contact shadows can be placed consistently. */
 export const PRODUCT_FLOOR = -1.15;
 
-/** Soft radial light-pool that grounds the product on dark backgrounds — a
- * plain dark contact shadow is invisible against the midnight scene. */
-export function FloorGlow({ accent, y, radius = 1.7 }: { accent: string; y: number; radius?: number }) {
+/** Soft radial light-pool that grounds the product on dark backgrounds. */
+export function FloorGlow({
+  accent,
+  y,
+  radius = 1.7,
+  opacity = 0.22,
+}: {
+  accent: string;
+  y: number;
+  radius?: number;
+  opacity?: number;
+}) {
   const tint = useMemo(() => {
     const c = new THREE.Color(accent);
     c.lerp(new THREE.Color("#ffffff"), 0.55);
@@ -406,7 +436,7 @@ export function FloorGlow({ accent, y, radius = 1.7 }: { accent: string; y: numb
         map={texture}
         color={tint}
         transparent
-        opacity={0.26}
+        opacity={opacity}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
       />
@@ -419,9 +449,9 @@ export function FloorGlow({ accent, y, radius = 1.7 }: { accent: string; y: numb
 /* ------------------------------------------------------------------ */
 
 const SHAPE_OFFSET: Record<string, number> = {
-  bottle: 0,      // spans -1.15 .. 1.53
-  tube: -0.03,    // spans -1.12 .. 1.065
-  jar: -0.76,     // spans -0.39 .. 0.585
+  bottle: 0,      // spans -1.15 .. 1.515
+  tube: -0.03,    // spans -1.15 .. 1.025
+  jar: -0.76,     // spans -1.15 .. 0.55
   pack: -0.355,   // spans -0.795 .. 0.795
 };
 

@@ -1,11 +1,7 @@
 "use client";
 
-import Image from "next/image";
-import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import useEmblaCarousel from "embla-carousel-react";
-import { ChevronLeft, ChevronRight, Heart, Minus, MessageCircle, Plus, ShoppingBag, Sparkles, Zap } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Heart, Minus, MessageCircle, Plus, ShoppingBag, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,169 +14,8 @@ import { formatKSh, buildWhatsAppEnquiryMessage, buildOrderUrl } from "@/lib/wha
 import { use3DCapable } from "@/hooks/use-3d-capable";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-
-const ViewerScene = dynamic(() => import("@/components/three/viewer-scene"), {
-  ssr: false,
-  loading: () => null,
-});
-
-/* ------------------------------------------------------------------ */
-/* swipeable visual gallery: 3D model first, then the real photographs */
-/* ------------------------------------------------------------------ */
-
-type Slide =
-  | { kind: "3d"; label: "3D Model" }
-  | { kind: "photo"; label: string; src: string; caption: string };
-
-function ProductGallery({ product, capable }: { product: ProductSpec; capable: boolean }) {
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false, containScroll: "trimSnaps" });
-  const [selected, setSelected] = useState(0);
-  const tiltRef = useRef<HTMLDivElement>(null);
-
-  const slides: Slide[] = useMemo(() => {
-    const list: Slide[] = [];
-    if (capable && product.label3d) list.push({ kind: "3d", label: "3D Model" });
-    list.push({
-      kind: "photo",
-      label: "Real Product",
-      src: product.image,
-      caption: "Actual photograph of the product you will receive",
-    });
-    if (product.imageAlt) {
-      list.push({
-        kind: "photo",
-        label: "Real Product",
-        src: product.imageAlt,
-        caption: "Actual photograph — alternate view",
-      });
-    }
-    return list;
-  }, [capable, product]);
-
-  const onSelect = useCallback(() => {
-    if (emblaApi) setSelected(emblaApi.selectedScrollSnap());
-  }, [emblaApi]);
-
-  useEffect(() => {
-    if (!emblaApi) return;
-    const raf = requestAnimationFrame(onSelect); // defer initial sync (lint-safe)
-    emblaApi.on("select", onSelect);
-    emblaApi.on("reInit", onSelect);
-    return () => {
-      cancelAnimationFrame(raf);
-      emblaApi.off("select", onSelect);
-      emblaApi.off("reInit", onSelect);
-    };
-  }, [emblaApi, onSelect]);
-
-  // 2.5D fallback: mouse tilt on photo slides
-  const onTilt = (e: React.MouseEvent) => {
-    const el = tiltRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const px = (e.clientX - rect.left) / rect.width - 0.5;
-    const py = (e.clientY - rect.top) / rect.height - 0.5;
-    el.style.transform = `rotateY(${px * 10}deg) rotateX(${-py * 8}deg) scale(1.03)`;
-  };
-  const resetTilt = () => {
-    if (tiltRef.current) tiltRef.current.style.transform = "";
-  };
-
-  const show3d = slides[selected]?.kind === "3d";
-
-  return (
-    <div className="absolute inset-0" role="region" aria-roledescription="carousel" aria-label={`${product.name} visuals`}>
-      <div ref={emblaRef} className="absolute inset-0 overflow-hidden">
-        <div className="flex h-full cursor-grab active:cursor-grabbing">
-          {slides.map((slide, i) => (
-            <div
-              key={i}
-              className="relative min-w-0 flex-[0_0_100%] select-none"
-              aria-hidden={i !== selected}
-            >
-              <div
-                aria-hidden
-                className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
-                style={{ background: `radial-gradient(circle, ${product.accent}26, transparent 70%)` }}
-              />
-              {slide.kind === "3d" ? (
-                <ViewerScene product={product} className="absolute inset-0" />
-              ) : (
-                <div
-                  className="absolute inset-0 flex items-center justify-center [perspective:1200px] p-8"
-                  onMouseMove={onTilt}
-                  onMouseLeave={resetTilt}
-                  data-tilt={i}
-                >
-                  <motion.div
-                    ref={i === selected ? tiltRef : undefined}
-                    initial={{ opacity: 0, scale: 0.92 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                    className="relative h-full w-full max-w-[420px] transition-transform duration-300 ease-out"
-                    style={{ transformStyle: "preserve-3d" }}
-                  >
-                    <Image
-                      src={slide.src}
-                      alt={`${product.name} — real product photo`}
-                      fill
-                      sizes="(max-width: 1024px) 90vw, 520px"
-                      priority={i === 0}
-                      draggable={false}
-                      className="object-contain drop-shadow-[0_40px_50px_rgba(0,0,0,0.65)]"
-                    />
-                  </motion.div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* slide chips */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2.5 p-4">
-        <div className="pointer-events-auto flex items-center gap-1.5 rounded-full glass px-1.5 py-1.5">
-          <button
-            onClick={() => emblaApi?.scrollPrev()}
-            disabled={selected === 0}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground disabled:opacity-25"
-            aria-label="Previous view"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          {slides.map((s, i) => (
-            <button
-              key={i}
-              onClick={() => emblaApi?.scrollTo(i)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] transition-all",
-                i === selected
-                  ? "bg-white/15 text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)]"
-                  : "text-muted-foreground/70 hover:text-foreground"
-              )}
-              aria-label={`Show ${s.label} view ${i + 1}`}
-              aria-current={i === selected}
-            >
-              {s.kind === "3d" && <Sparkles className="h-3 w-3 text-primary" aria-hidden />}
-              {i === selected ? s.label : ""}
-            </button>
-          ))}
-          <button
-            onClick={() => emblaApi?.scrollNext()}
-            disabled={selected === slides.length - 1}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground disabled:opacity-25"
-            aria-label="Next view"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-        <span className="rounded-full glass px-3 py-1 text-[0.62rem] text-muted-foreground">
-          {show3d ? "Drag to rotate · swipe for real photos" : slides[selected]?.kind === "photo" ? "Swipe for the 3D model · move cursor to tilt" : "Swipe between views"}
-        </span>
-      </div>
-    </div>
-  );
-}
+import { ProductStage } from "./product-stage";
+import { PImg } from "./p-img";
 
 export function ProductModal({
   products,
@@ -242,14 +77,16 @@ function ProductModalInner({
       >
         <DialogTitle className="sr-only">{product.name}</DialogTitle>
         <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] lg:h-[88svh]">
-          {/* Visual — swipeable 3D + real photos */}
-          <div className="relative h-[46svh] overflow-hidden rounded-t-3xl bg-[#070a10] lg:rounded-l-3xl lg:rounded-tr-none lg:h-auto">
+          {/* Visual — real photo on a card with the 3D beside it, swipeable */}
+          <div className="relative h-[52svh] overflow-hidden rounded-t-3xl bg-[#070a10] lg:rounded-l-3xl lg:rounded-tr-none lg:h-auto lg:min-h-[560px]">
             <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between p-4">
               <Badge variant="outline" className="border-white/15 bg-white/10 text-white backdrop-blur-md">
                 {CATEGORY_LABEL[product.category]}
               </Badge>
             </div>
-            <ProductGallery product={product} capable={capable} />
+            <div className="absolute inset-0 flex flex-col p-4 pb-3 pt-12">
+              <ProductStage product={product} capable={capable} variant="viewer" className="min-h-0 flex-1" />
+            </div>
           </div>
 
           {/* Details */}
@@ -410,10 +247,9 @@ function ProductModalInner({
                     aria-label={`View ${r.name}`}
                   >
                     <span className="relative aspect-square w-full">
-                      <Image
+                      <PImg
                         src={r.image}
                         alt={r.name}
-                        fill
                         sizes="120px"
                         className="object-contain transition-transform duration-300 group-hover:scale-110"
                       />

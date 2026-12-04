@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Eye, Heart, Plus, Search, SlidersHorizontal, X } from "lucide-react";
@@ -16,6 +15,7 @@ import { CATEGORIES, CATEGORY_LABEL, type Category, type ProductSpec } from "@/t
 import { formatKSh } from "@/lib/whatsapp";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { PImg } from "./p-img";
 
 type SortKey = "featured" | "price-asc" | "price-desc" | "name";
 
@@ -268,7 +268,7 @@ export function ProductCard({ product, index = 0 }: { product: ProductSpec; inde
           style={{ background: `radial-gradient(ellipse, ${product.accent}33, transparent 70%)` }}
         />
         <motion.div layout="position" className="absolute inset-4">
-          <Image
+          <PImg
             src={product.image}
             alt={`${product.name} — Healthy Living`}
             fill

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useRef } from "react";
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
@@ -10,6 +9,7 @@ import { CATEGORY_LABEL } from "@/types";
 import { formatKSh } from "@/lib/whatsapp";
 import { useUI } from "@/stores/ui";
 import { cn } from "@/lib/utils";
+import { PImg } from "./p-img";
 
 interface Concept {
   key: string;
@@ -263,7 +263,7 @@ function ShowcasePanel({
             }}
             style={{ perspective: 1200, transformStyle: "preserve-3d" }}
           >
-            <Image
+            <PImg
               src={product.image}
               alt={`${product.name} — Healthy Living`}
               fill

@@ -11,7 +11,7 @@ import { useUI } from "@/stores/ui";
 import { BrandLogo } from "./brand-logo";
 import { cn } from "@/lib/utils";
 
-const ADMIN_PORTAL_URL = process.env.NEXT_PUBLIC_ADMIN_URL || "/admin-portal";
+const ADMIN_PORTAL_URL = process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001";
 
 const NAV_LINKS = [
   { label: "Home", href: "#home" },

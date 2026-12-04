@@ -99,10 +99,6 @@ model ContactMessage {
   createdAt DateTime @default(now())
 }
 
-model AdminUser {
-  id           String   @id @default(cuid())
-  username     String   @unique
-  passwordHash String
-  role         String   @default("owner")
-  createdAt    DateTime @default(now())
-}
+// NOTE: The admin console now lives in its own separate deployment
+// ("Admin Web For Healthy Living") — this storefront intentionally has NO
+// admin users, tables or endpoints.

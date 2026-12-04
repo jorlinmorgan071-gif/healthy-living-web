@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { db } from "@/lib/db";
-import { toProductSpec } from "@/lib/products";
-import { getPublicSettings } from "@/lib/settings";
+import { getCatalog } from "@/lib/catalog";
 import { Storefront } from "@/components/store/storefront";
 import { Providers } from "@/components/store/providers";
 import type { ProductSpec } from "@/types";
@@ -14,30 +12,30 @@ export const metadata: Metadata = {
     "Shop premium Kenyan wellness essentials: shea butter body creams, SPF 50 sunscreen, aloe vera shampoo, baby body oil, lip balms and sanitary pads. Immersive 3D product experience, delivery across Kenya.",
 };
 
+const FALLBACK_SETTINGS = {
+  whatsappNumber: "",
+  storeEmail: "healthy-living@me.pazi.ai",
+  storeLocation: "Nairobi, Kenya",
+  deliveryFee: 200,
+  deliveryNote: "Standard courier delivery within Kenya.",
+  allowCod: true,
+  allowMpesa: true,
+  mpesaConfigured: false,
+  heroHeadline: "YOUR HEALTH. YOUR BEAUTY. YOUR LIVING.",
+  heroSub: "Discover everyday essentials crafted to nourish, protect and enhance your lifestyle.",
+};
+
 export default async function Page() {
+  // catalog comes from the admin console (the live source of truth) with a
+  // local-database fallback so the storefront never renders empty
   let products: ProductSpec[] = [];
-  let settings;
+  let settings = FALLBACK_SETTINGS;
   try {
-    const rows = await db.product.findMany({
-      where: { active: true },
-      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    });
-    products = rows.map(toProductSpec);
-    settings = await getPublicSettings();
+    const catalog = await getCatalog();
+    products = catalog.products;
+    settings = catalog.settings;
   } catch (e) {
-    console.error("SSR data load failed", e);
-    settings = {
-      whatsappNumber: "",
-      storeEmail: "healthy-living@me.pazi.ai",
-      storeLocation: "Nairobi, Kenya",
-      deliveryFee: 200,
-      deliveryNote: "Standard courier delivery within Kenya.",
-      allowCod: true,
-      allowMpesa: true,
-      mpesaConfigured: false,
-      heroHeadline: "YOUR HEALTH. YOUR BEAUTY. YOUR LIVING.",
-      heroSub: "Discover everyday essentials crafted to nourish, protect and enhance your lifestyle.",
-    };
+    console.error("SSR catalog load failed", e);
   }
 
   const jsonLd = {

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Search, X } from "lucide-react";
@@ -10,6 +9,7 @@ import { useUI } from "@/stores/ui";
 import { CATEGORY_LABEL, type ProductSpec } from "@/types";
 import { formatKSh } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
+import { PImg } from "./p-img";
 
 export function SearchDialog({ products }: { products: ProductSpec[] }) {
   const ui = useUI();
@@ -74,7 +74,7 @@ function SearchDialogInner({ products }: { products: ProductSpec[] }) {
                 className="flex w-full items-center gap-4 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-white/10"
               >
                 <span className="relative h-14 w-12 shrink-0 overflow-hidden rounded-xl bg-white/[0.04]">
-                  <Image src={product.image} alt="" fill sizes="56px" className="object-contain" />
+                  <PImg src={product.image} alt="" fill sizes="56px" className="object-contain" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-foreground">

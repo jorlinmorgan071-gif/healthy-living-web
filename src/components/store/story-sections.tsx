@@ -1,17 +1,12 @@
 "use client";
 
-import Image from "next/image";
-import { motion } from "framer-motion";
-import { MessageCircle, Quote, Sparkles, Star } from "lucide-react";
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { MessageCircle, Plus, Quote, Sparkles, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
 import type { ProductSpec, PublicSettings } from "@/types";
 import { buildOrderUrl } from "@/lib/whatsapp";
+import { PImg } from "./p-img";
 
 /* ---------------- Our Story ---------------- */
 
@@ -39,7 +34,7 @@ export function Story({ flagship }: { flagship: ProductSpec }) {
             animate={{ y: [0, -12, 0] }}
             transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
           >
-            <Image
+            <PImg
               src={flagship.imageAlt ?? flagship.image}
               alt="Healthy Living — Shea Butter Body Cream, Vanilla"
               fill
@@ -195,6 +190,56 @@ const FAQS = [
   },
 ];
 
+function FaqList() {
+  const [open, setOpen] = useState<number | null>(0);
+  return (
+    <div className="flex flex-col gap-3">
+      {FAQS.map((faq, i) => {
+        const isOpen = open === i;
+        return (
+          <div
+            key={i}
+            className={`rounded-2xl border px-5 transition-colors ${
+              isOpen ? "border-primary/30 bg-primary/[0.06]" : "border-white/10 bg-white/[0.03]"
+            }`}
+          >
+            <button
+              onClick={() => setOpen(isOpen ? null : i)}
+              aria-expanded={isOpen}
+              aria-controls={`faq-panel-${i}`}
+              className="flex w-full items-center justify-between gap-4 py-4 text-left text-[0.95rem] font-semibold text-foreground"
+            >
+              {faq.q}
+              <motion.span
+                animate={{ rotate: isOpen ? 45 : 0 }}
+                transition={{ duration: 0.25 }}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-primary/30 text-primary"
+                aria-hidden
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </motion.span>
+            </button>
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  id={`faq-panel-${i}`}
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <p className="pb-4 text-sm leading-relaxed text-muted-foreground">{faq.a}</p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function FAQ() {
   return (
     <section id="faq" className="relative py-14 sm:py-20 scroll-mt-24">
@@ -217,22 +262,7 @@ export function FAQ() {
           viewport={{ once: true, margin: "-40px" }}
           className="mt-10"
         >
-          <Accordion type="single" collapsible className="gap-3">
-            {FAQS.map((faq, i) => (
-              <AccordionItem
-                key={i}
-                value={`faq-${i}`}
-                className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 data-[state=open]:border-primary/30 data-[state=open]:bg-primary/[0.06]"
-              >
-                <AccordionTrigger className="py-4 text-left text-[0.95rem] font-semibold text-foreground hover:no-underline [&>svg]:text-primary">
-                  {faq.q}
-                </AccordionTrigger>
-                <AccordionContent className="pb-4 text-sm leading-relaxed text-muted-foreground">
-                  {faq.a}
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+          <FaqList />
         </motion.div>
       </div>
     </section>

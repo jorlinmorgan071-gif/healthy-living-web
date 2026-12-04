@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import Image from "next/image";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -29,6 +28,7 @@ import type { CheckoutPayload, OrderResult, ProductSpec, PublicSettings } from "
 import { formatKSh } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { PImg } from "./p-img";
 
 type Step = "details" | "payment" | "confirming" | "done";
 
@@ -257,7 +257,7 @@ export function CheckoutDialog({
                   return (
                     <div key={l.slug} className="flex items-center gap-3">
                       <span className="relative h-10 w-9 shrink-0">
-                        <Image src={l.image} alt="" fill sizes="44px" className="object-contain" />
+                        <PImg src={l.image} alt="" fill sizes="44px" className="object-contain" />
                       </span>
                       <span className="flex-1 truncate text-xs text-foreground/85">{l.name}</span>
                       <span className="text-xs text-muted-foreground">×{l.quantity}</span>
@@ -463,7 +463,7 @@ export function CheckoutDialog({
                 {order.items.map((item, i) => (
                   <div key={i} className="flex items-center gap-3 text-sm">
                     <span className="relative h-10 w-9 shrink-0">
-                      {item.image && <Image src={item.image} alt="" fill sizes="44px" className="object-contain" />}
+                      {item.image && <PImg src={item.image} alt="" fill sizes="44px" className="object-contain" />}
                     </span>
                     <span className="flex-1 truncate text-xs text-foreground/85">{item.name}</span>
                     <span className="text-xs text-muted-foreground">×{item.quantity}</span>

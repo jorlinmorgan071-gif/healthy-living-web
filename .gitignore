@@ -1,2 +1,42 @@
-skills/
+# dependencies
 node_modules/
+
+# build output
+.next/
+out/
+build/
+dist/
+
+# the separate admin website (lives in its own repository)
+admin-web/
+
+# local databases & runtime
+db/
+*.sqlite
+*.sqlite3
+*.db
+
+# logs
+*.log
+dev.log
+admin-dev.log
+server.log
+
+# env
+.env
+.env.local
+.env.*.local
+
+# uploads & scratch
+upload/
+download/
+mini-services/
+examples/
+tests/
+.zscripts/
+skills/
+
+# misc
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
