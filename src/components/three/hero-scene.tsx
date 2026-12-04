@@ -83,7 +83,7 @@ export function HeroScene({
   interactive = true,
   spin = 0.25,
   float = true,
-  cameraPosition = [0, 0.25, 7.8],
+  cameraPosition = [0, 0.2, 8.6],
   scale = 1,
   paused = false,
 }: HeroSceneProps) {
@@ -97,7 +97,7 @@ export function HeroScene({
         gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         style={{ pointerEvents: "none" }}
         frameloop={inView && !paused ? "always" : "never"}
-        onCreated={({ camera }) => camera.lookAt(0, -0.55, 0)}
+        onCreated={({ camera }) => camera.lookAt(0, -0.1, 0)}
       >
         <Suspense fallback={null}>
           <StudioLights accent={product.accent} />

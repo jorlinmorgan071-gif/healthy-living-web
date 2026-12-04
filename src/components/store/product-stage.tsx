@@ -49,7 +49,9 @@ export function ProductStage({
   const [selected, setSelected] = useState(0);
   const tiltRef = useRef<HTMLDivElement>(null);
 
-  // slide order: real photo first, optional alternate photo, then the 3D model
+  // slide order: real photo first, the 3D model directly BESIDE it (one swipe
+  // away — it peeks at the card edge next to the photo), then any alternate
+  // photograph as a bonus view after the 3D
   const slides = useMemo(() => {
     const s: { kind: "photo" | "3d"; src?: string; label: string; caption: string }[] = [
       {
@@ -59,6 +61,9 @@ export function ProductStage({
         caption: "What you receive",
       },
     ];
+    if (capable) {
+      s.push({ kind: "3d", label: "3D", caption: "Interactive 3D model" });
+    }
     if (product.imageAlt) {
       s.push({
         kind: "photo",
@@ -66,9 +71,6 @@ export function ProductStage({
         label: "Photo 2",
         caption: "Actual photograph — alternate view",
       });
-    }
-    if (capable) {
-      s.push({ kind: "3d", label: "3D", caption: "Interactive 3D model" });
     }
     return s;
   }, [product, capable]);
@@ -183,15 +185,18 @@ export function ProductStage({
                     </div>
                   </div>
                 ) : (
-                  /* 3D model on the card — only mounted when at/near this slide */
+                  /* 3D model on the card — mounted whenever at/near this slide;
+                     it renders live so the card peeking beside the photo shows
+                     the real model, and the external pause (modal open) still
+                     freezes the loop */
                   <div className="absolute inset-0">
                     {show3d &&
                       (variant === "hero" ? (
                         <HeroScene
                           product={product}
                           className="absolute inset-0"
-                          scale={1.04}
-                          paused={paused || selected !== i}
+                          scale={0.94}
+                          paused={paused}
                         />
                       ) : (
                         <ViewerScene product={product} className="absolute inset-0" />

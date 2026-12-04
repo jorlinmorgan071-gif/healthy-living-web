@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   // Hide the dev-tools badge so it never overlaps page UI in preview
   devIndicators: false,
+  // The sandbox preview panel serves the dev server through a proxied
+  // *.space-z.ai origin — allow it to request /_next/* dev assets so chunks,
+  // HMR and client navigation never get blocked cross-origin.
+  allowedDevOrigins: ["*.space-z.ai"],
   async rewrites() {
     if (!adminProxy) return [];
     return [
