@@ -11,7 +11,7 @@ import { ProductStage } from "./product-stage";
 
 const HEADLINE_LINES = ["YOUR HEALTH.", "YOUR BEAUTY.", "YOUR LIVING."];
 
-export function Hero({ flagship, settings }: { flagship: ProductSpec; settings: PublicSettings }) {
+export function Hero({ flagship, settings }: { flagship: ProductSpec | null; settings: PublicSettings }) {
   const capable = use3DCapable();
   const modalOpen = useUI((s) => Boolean(s.modal));
   const { scrollY } = useScroll();
@@ -130,13 +130,25 @@ export function Hero({ flagship, settings }: { flagship: ProductSpec; settings: 
           transition={{ delay: 0.35, duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
           className="relative order-1 lg:order-2 h-[46svh] min-h-[340px] lg:h-[70svh] lg:min-h-[520px] px-1"
         >
-          <ProductStage
-            product={flagship}
-            capable={capable}
-            variant="hero"
-            paused={modalOpen}
-            className="h-full"
-          />
+          {flagship ? (
+            <ProductStage
+              product={flagship}
+              capable={capable}
+              variant="hero"
+              paused={modalOpen}
+              className="h-full"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <div className="glass flex flex-col items-center gap-3 rounded-[2rem] px-10 py-12 text-center">
+                <Sparkles className="h-8 w-8 text-primary" aria-hidden />
+                <p className="text-sm font-semibold text-foreground">Catalog syncing</p>
+                <p className="max-w-[230px] text-xs leading-relaxed text-muted-foreground">
+                  Our products will appear here the moment the store catalog is live.
+                </p>
+              </div>
+            </div>
+          )}
         </motion.div>
       </div>
 

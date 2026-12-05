@@ -19,10 +19,10 @@ db/
 # logs
 *.log
 dev.log
-admin-dev.log
 server.log
 
-# env
+# env — local secrets stay out of git; .env.production IS the deploy config
+# and is deliberately committed.
 .env
 .env.local
 .env.*.local

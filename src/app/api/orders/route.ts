@@ -109,53 +109,62 @@ export async function POST(req: NextRequest) {
     });
 
     // ---- fallback: admin unreachable → local database ----
+    // (and if the local DB is unavailable too — e.g. a fresh serverless
+    // instance — the order still goes back to the customer with their
+    // WhatsApp confirmation link, so the sale is never lost)
+    let recordedVia: "admin" | "local" | "whatsapp" = accepted ? "admin" : "whatsapp";
     if (!accepted) {
-      const order = await db.order.create({
-        data: {
-          orderNumber,
-          customerName: data.customerName,
-          phone,
-          email: data.email || null,
-          location: data.location,
-          instructions: data.instructions || null,
-          paymentMethod: data.paymentMethod,
-          channel: "web",
-          paymentStatus: initialPaymentStatus,
-          subtotal,
-          deliveryFee,
-          total,
-          items: {
-            create: itemsOut.map((i) => ({
-              productId: null,
-              name: i.name,
-              unitPrice: i.unitPrice,
-              quantity: i.quantity,
-              image: i.image,
-            })),
-          },
-        },
-        include: { items: true },
-      });
-      if (initialPaymentStatus === "processing" && mpesaResult && !mpesaResult.demo && mpesaResult.ok) {
-        await db.order.update({
-          where: { id: order.id },
+      try {
+        const order = await db.order.create({
           data: {
-            mpesaCheckoutRequest: mpesaResult.checkoutRequestId ?? null,
-            mpesaMerchantRequest: mpesaResult.merchantRequestId ?? null,
+            orderNumber,
+            customerName: data.customerName,
+            phone,
+            email: data.email || null,
+            location: data.location,
+            instructions: data.instructions || null,
+            paymentMethod: data.paymentMethod,
+            channel: "web",
+            paymentStatus: initialPaymentStatus,
+            subtotal,
+            deliveryFee,
+            total,
+            items: {
+              create: itemsOut.map((i) => ({
+                productId: null,
+                name: i.name,
+                unitPrice: i.unitPrice,
+                quantity: i.quantity,
+                image: i.image,
+              })),
+            },
           },
+          include: { items: true },
         });
+        if (initialPaymentStatus === "processing" && mpesaResult && !mpesaResult.demo && mpesaResult.ok) {
+          await db.order.update({
+            where: { id: order.id },
+            data: {
+              mpesaCheckoutRequest: mpesaResult.checkoutRequestId ?? null,
+              mpesaMerchantRequest: mpesaResult.merchantRequestId ?? null,
+            },
+          });
+        }
+        await db.customer.upsert({
+          where: { phone },
+          update: {
+            ordersCount: { increment: 1 },
+            totalSpent: { increment: total },
+            lastOrderAt: new Date(),
+            name: data.customerName,
+            email: data.email || undefined,
+          },
+          create: { phone, name: data.customerName, email: data.email || null, totalSpent: total },
+        });
+        recordedVia = "local";
+      } catch (e) {
+        console.error("order local fallback failed (admin unreachable, local DB unavailable)", e);
       }
-      await db.customer.upsert({
-        where: { phone },
-        update: {
-          ordersCount: { increment: 1 },
-          totalSpent: { increment: total },
-          lastOrderAt: new Date(),
-          name: data.customerName,
-          email: data.email || undefined,
-        },
-        create: { phone, name: data.customerName, email: data.email || null, totalSpent: total },
-      });
     }
 
     const result: OrderResult = {
@@ -196,7 +205,7 @@ export async function POST(req: NextRequest) {
       mpesa: mpesaResult,
     };
 
-    return NextResponse.json({ order: result, recorded: accepted ? "admin" : "local" }, { status: 201 });
+    return NextResponse.json({ order: result, recorded: recordedVia }, { status: 201 });
   } catch (e) {
     console.error("order POST failed", e);
     return NextResponse.json({ error: "Could not place your order. Please try again." }, { status: 500 });

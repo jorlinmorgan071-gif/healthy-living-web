@@ -68,8 +68,8 @@ export function Storefront({
     staleTime: 120_000,
   });
 
-  const flagship =
-    products.find((p) => p.slug === "shea-butter-vanilla") ?? products[0];
+  const flagship: ProductSpec | null =
+    products.find((p) => p.slug === "shea-butter-vanilla") ?? products[0] ?? null;
 
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-clip">

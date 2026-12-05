@@ -21,7 +21,15 @@ export async function POST(req: NextRequest) {
     }
 
     // admin unreachable → keep a local copy so nothing is lost
-    await db.contactMessage.create({ data: parsed.data });
+    try {
+      await db.contactMessage.create({ data: parsed.data });
+    } catch (e) {
+      console.error("contact local fallback failed (admin unreachable, local DB unavailable)", e);
+      return NextResponse.json(
+        { error: "We could not deliver your message right now — please reach us on WhatsApp." },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ ok: true, delivered: false }, { status: 201 });
   } catch (e) {
     console.error("contact POST failed", e);

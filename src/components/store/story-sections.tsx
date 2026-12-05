@@ -10,7 +10,7 @@ import { PImg } from "./p-img";
 
 /* ---------------- Our Story ---------------- */
 
-export function Story({ flagship }: { flagship: ProductSpec }) {
+export function Story({ flagship }: { flagship: ProductSpec | null }) {
   return (
     <section className="relative py-16 sm:py-24 overflow-hidden">
       <div
@@ -34,13 +34,19 @@ export function Story({ flagship }: { flagship: ProductSpec }) {
             animate={{ y: [0, -12, 0] }}
             transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
           >
-            <PImg
-              src={flagship.imageAlt ?? flagship.image}
-              alt="Healthy Living — Shea Butter Body Cream, Vanilla"
-              fill
-              sizes="(max-width: 1024px) 80vw, 40vw"
-              className="object-contain drop-shadow-[0_40px_60px_rgba(0,0,0,0.65)]"
-            />
+            {flagship ? (
+              <PImg
+                src={flagship.imageAlt ?? flagship.image}
+                alt="Healthy Living — Shea Butter Body Cream, Vanilla"
+                fill
+                sizes="(max-width: 1024px) 80vw, 40vw"
+                className="object-contain drop-shadow-[0_40px_60px_rgba(0,0,0,0.65)]"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center rounded-[1.5rem] border border-dashed border-white/10 text-sm text-muted-foreground">
+                Product photography coming soon
+              </div>
+            )}
           </motion.div>
           <div
             aria-hidden
