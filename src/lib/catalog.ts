@@ -15,7 +15,10 @@ import type { ProductSpec, PublicSettings } from "@/types";
  *   ADMIN_API_URL — base URL of the admin console (default localhost:3001)
  */
 
-const ADMIN_API_URL = process.env.ADMIN_API_URL || "http://localhost:3001";
+// production default: the deployed admin console (overridable via ADMIN_API_URL)
+const ADMIN_API_URL =
+  process.env.ADMIN_API_URL ||
+  "https://admin-web-for-healthy-living-jorlinmorgan071-8198s-projects.vercel.app";
 const CACHE_TTL_MS = 15_000;
 const FETCH_TIMEOUT_MS = 3500;
 
